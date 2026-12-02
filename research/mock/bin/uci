@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Mock uci for the offline Hitron UI demo (same CLI surface as the real one)."""
+import json
+import os
+import sys
+
+BASE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+DB = os.path.join(BASE, "uci.json")
+
+DEFAULTS = {
+    "access-mgmt.cusadmin.username": "cusadmin",
+    # '!' is the factory value written by /usr/sbin/accountman. index.php
+    # treats it as "no password set" and auto-logs-in LAN clients as uid 2.
+    "access-mgmt.cusadmin.password": "!",
+    "access-mgmt.userrole.username": "mso",
+    "access-mgmt.userrole.password": "$6$FlYFRfWvoJ$hrX0IzUiuqafboemb2CYaywM.8bQX8QUOFqToOzgArKKqeRaX3SBA9YD/Pr3WDCm.6a6m4T0QWa9V4zWtSc120",
+    "general.podCfg.defseed": "",
+    "general.hitron_cloud.if": "wan",
+}
+
+
+def load():
+    if not os.path.exists(DB):
+        return dict(DEFAULTS)
+    try:
+        with open(DB) as f:
+            d = json.load(f)
+        for k, v in DEFAULTS.items():
+            d.setdefault(k, v)
+        return d
+    except Exception:
+        return dict(DEFAULTS)
+
+
+def save(d):
+    with open(DB, "w") as f:
+        json.dump(d, f, indent=2, sort_keys=True)
+
+
+def main(argv):
+    if len(argv) < 2:
+        return 1
+    cmd = argv[1]
+    d = load()
+    if cmd == "get":
+        if len(argv) < 3:
+            return 1
+        v = d.get(argv[2], "")
+        if v != "":
+            print(v)
+        return 0 if v != "" else 1
+    if cmd == "set":
+        for kv in argv[2:]:
+            if "=" in kv:
+                k, v = kv.split("=", 1)
+            else:
+                k, v = kv, "1"
+            d[k] = v
+        save(d)
+        return 0
+    if cmd in ("delete", "del"):
+        for k in argv[2:]:
+            d.pop(k, None)
+        save(d)
+        return 0
+    if cmd == "commit":
+        save(d)
+        return 0
+    if cmd in ("show", "export"):
+        for k in sorted(d):
+            print(f"{k}={d[k]}")
+        return 0
+    if cmd == "add_list":
+        k, v = argv[2], argv[3]
+        d[k] = (d.get(k, "") + " " + v).strip()
+        save(d)
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

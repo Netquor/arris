@@ -133,4 +133,5 @@ Exit codes: `0` done, `1` error or cancelled, `2` another admin session is activ
 - Only Wi-Fi settings are staged. WAN, firewall, DHCP and port forwarding are
   not modelled.
 
-Protocol notes: [docs/protocol.md](docs/protocol.md).
+Protocol notes: [docs/protocol.md](docs/protocol.md). How the interface was
+mapped, and the offline mock it was worked out on: [research/](research/).

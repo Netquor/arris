@@ -1,3 +1,7 @@
 # Build output
 /arris
 /dist/
+
+# Research: vendor firmware and the tree built from it
+/research/work/
+/research/mock/tree/
